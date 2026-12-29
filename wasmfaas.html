@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WasmFaaS case study | Shoeb Khandaker</title>
+<meta name="description" content="WasmFaaS: a serverless platform that picks WebAssembly or Docker per function. Capstone, graded A+.">
+<meta name="theme-color" content="#f6f7fb">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="icon" href="shoeb.jpg" type="image/jpeg">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="in-w">
+  <a class="brand" href="index.html"><img class="bi" src="shoeb.jpg" alt="" width="30" height="30"><span class="bn">Shoeb Khandaker</span></a>
+  <nav aria-label="Pages"><a class="home" href="index.html">Overview</a><a href="wasmfaas.html" aria-current="page">WasmFaaS</a><a href="soultie.html">Soultie</a><a class="mail" href="mailto:skfeath.coding@gmail.com">Email me</a></nav>
+</div></header>
+
+<main id="main" class="wrap">
+  <section class="cs-hero">
+    <a class="crumb rv" href="index.html">← Overview</a>
+    <h1 class="rv" style="--d:.05s">WasmFaaS</h1>
+    <p class="lede rv" style="--d:.1s">A Function-as-a-Service platform that runs each function as WebAssembly or in a Docker container, choosing by what the function actually costs. WebAssembly starts almost instantly but struggles with heavy work; containers start slowly but handle it. WasmFaaS uses each where it wins.</p>
+    <div class="badges rv" style="--d:.15s"><span class="k">Capstone · East West University · graded A+</span><span>Team of four</span><span>All 51 commits in the repository are mine</span><span class="g"><span class="dot" aria-hidden="true"></span>71 tests passing</span></div>
+    <div class="stats">
+      <div class="card rv"><b data-count="155" data-suf="×">155×</b><p>faster start: 1.0 ms for WebAssembly against 154.6 ms for Docker</p></div>
+      <div class="card rv" style="--d:.06s"><b data-count="36" data-suf="×">36×</b><p>more throughput than Docker, with zero failures at 100 concurrent clients</p></div>
+      <div class="card rv" style="--d:.12s"><b data-count="3.4" data-dec="1" data-suf="×">3.4×</b><p>less memory than containers running the same work</p></div>
+      <div class="card rv" style="--d:.18s"><b><span data-count="3">3</span>/3</b><p>attacks contained: an infinite loop, a memory bomb and a file escape</p></div>
+    </div>
+  </section>
+
+  <section class="blk" id="about">
+    <h2 class="rv">What it is, and who it's for</h2>
+    <div class="two">
+      <div class="card rv"><h3>The problem</h3><p>Serverless platforms usually run every function in a container. Containers are safe and handle heavy work, but each cold start costs over a hundred milliseconds. WebAssembly starts in about a millisecond, but struggles when a function needs a lot of CPU or memory.</p></div>
+      <div class="card rv" style="--d:.06s"><h3>What WasmFaaS does</h3><ul class="ticks"><li>Each function is called over a REST API, by name</li><li>It measures what each function really costs, run after run</li><li>Light calls run in WebAssembly, heavy ones move to Docker, and they move back once they get cheap</li><li>A live dashboard shows every run as it happens</li></ul></div>
+    </div>
+  </section>
+
+  <section class="blk" id="tech">
+    <h2 class="rv">Tech used</h2>
+    <div class="card stack rv" style="margin-top:22px">
+      <div><b>Platform and API</b><span class="chips"><span>C#</span><span>ASP.NET Core 8</span><span>REST API</span></span></div>
+      <div><b>Runtimes</b><span class="chips"><span>Wasmtime (WebAssembly)</span><span>WASI sandbox</span><span>Docker via Docker.DotNet</span></span></div>
+      <div><b>Data and logs</b><span class="chips"><span>SQLite</span><span>EF Core</span><span>Serilog</span></span></div>
+      <div><b>Dashboard</b><span class="chips"><span>SignalR live updates</span></span></div>
+      <div><b>Testing</b><span class="chips"><span>xUnit</span><span>ASP.NET Core test host</span><span>Load and attack scripts</span></span></div>
+      <div><b>Sample functions</b><span class="chips"><span>Rust</span><span>C</span></span></div>
+    </div>
+  </section>
+
+  <section class="blk">
+    <h2 class="rv">How a request is routed</h2>
+    <p class="sub rv">Most calls take the fast WebAssembly lane. Heavy ones go to Docker, and come back once they get cheap again.</p>
+    <div class="flow rv" style="--d:.1s" aria-label="Request, then decision engine, then WebAssembly or Docker">
+      <div class="node"><b>Request</b><small class="mono">POST /api/invoke</small></div>
+      <div class="pipe" aria-hidden="true"></div>
+      <div class="node"><b>Decision engine</b><small>budget per function</small></div>
+      <div class="pipe" aria-hidden="true"></div>
+      <div class="forks">
+        <div class="node w"><b>WebAssembly</b><small>Wasmtime · 1.0 ms start</small></div>
+        <div class="node dk"><b>Docker</b><small>container · 154.6 ms start</small></div>
+      </div>
+    </div>
+    <p class="cap rv">The measured cost of every run feeds the next decision. Background probes move functions back from Docker when they get cheap.</p>
+  </section>
+
+  <section class="blk">
+    <h2 class="rv">Same function, two start times</h2>
+    <p class="sub rv"><code>fibonacci(25)</code> on both runtimes, measured on one Windows 11 workstation. Played back 10× slower so you can see the gap.</p>
+    <div class="card pad rv" style="margin-top:22px">
+      <div class="race">
+        <div class="lane2"><span>WebAssembly</span><span class="tr"><i id="rw"></i></span><span class="v" id="ow">0.0 ms</span></div>
+        <div class="lane2"><span>Docker</span><span class="tr"><i class="d" id="rk"></i></span><span class="v" id="ok">0.0 ms</span></div>
+      </div>
+      <p class="verdict" id="verdict" aria-live="polite">Press the button to start both.</p>
+      <button class="btn pri" id="go" type="button">Run the race</button>
+      <div class="api">POST /api/invoke/fibonacci  { "input": 25, "engine": "Wasm" }</div>
+      <p class="cap">The platform's real API. Leave out <code>engine</code> and the router decides.</p>
+    </div>
+  </section>
+
+  <section class="blk">
+    <h2 class="rv">I changed one rule. Failures went to zero.</h2>
+    <p class="sub rv">The first version moved a function to Docker once it crossed a fixed 150 ms or 48 MB. I replaced that with a budget of fuel, memory and time for each function, and let functions come back from Docker when they got cheap again.</p>
+    <div class="card pad rv" style="margin-top:22px">
+      <div class="seg" role="group" aria-label="Routing rule" style="margin-top:0">
+        <button type="button" data-r="old" aria-pressed="true">Fixed 150 ms rule</button>
+        <button type="button" data-r="new" aria-pressed="false">Budget rule</button>
+      </div>
+      <div class="bars" id="cmp" style="margin-top:20px"></div>
+      <p class="cap" id="rnote" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="blk">
+    <h2 class="rv">How I tested it</h2>
+    <p class="sub rv">The router is covered by 71 xUnit tests, all passing. Integration tests run the real API in memory with ASP.NET Core's test host.</p>
+    <div class="two">
+      <div class="card pad rv watch"><h3>71 tests in 6 suites</h3><div class="bars" id="suites" style="margin-top:14px"></div><p class="cap">Counts include each data row of parameterised tests.</p></div>
+      <div style="display:grid;gap:16px">
+        <div class="card rv" style="--d:.06s"><h3>Load and benchmarks</h3><p>100 concurrent clients against both runtimes. Cold and warm starts measured separately. Both routing rules compared on the same 16 requests.</p></div>
+        <div class="card rv" style="--d:.12s"><h3>Security cases</h3><p>An infinite loop stopped by the fuel limit. A memory bomb stopped by the memory cap. A file escape blocked by the WASI sandbox.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="blk">
+    <h2 class="rv">The live dashboard</h2>
+    <p class="sub rv">Monitoring is pushed to the dashboard over SignalR. This screenshot is from an August test session; the final benchmark figures are the ones above.</p>
+    <div class="shot rv" style="margin-top:22px"><img src="wasmfaas-dashboard.png" alt="The WasmFaaS dashboard: counters for warm and cold WebAssembly starts, Docker average time and total runs, with live charts" loading="lazy" width="1300" height="1599"></div>
+  </section>
+
+  <section class="blk">
+    <h2 class="rv">My part</h2>
+    <div class="three">
+      <div class="card rv"><h3>Routing and the budget rule</h3><p>The per-function budget, the probes that bring functions back from Docker, and a rule that stops functions bouncing between runtimes.</p></div>
+      <div class="card rv" style="--d:.06s"><h3>Execution and safety</h3><p>Sandbox limits, retrying a call in Docker when it runs out of WebAssembly fuel, and a warm-start cache for compiled modules.</p></div>
+      <div class="card rv" style="--d:.12s"><h3>Evaluation and quality</h3><p>The benchmark harness, the attack scenarios and the 71-case test suite. The report's power model estimates about 406× less energy; that figure is modelled, not measured.</p></div>
+    </div>
+  </section>
+
+  <a class="next rv" href="soultie.html"><span><small>Next case study</small><b>Soultie, a live chat platform I run</b></span><span class="ar">→</span></a>
+</main>
+<footer class="copy"><span>© 2026 Shoeb Khandaker</span><a href="mailto:skfeath.coding@gmail.com">skfeath.coding@gmail.com</a></footer>
+
+<script src="site.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* race */
+  const W = 1.0, D = 154.6;
+  const set = (w, d) => { $('ow').textContent = w.toFixed(1) + ' ms'; $('ok').textContent = d.toFixed(1) + ' ms'; $('rw').style.width = (w / D * 100) + '%'; $('rk').style.width = (d / D * 100) + '%'; };
+  const done = () => { $('verdict').innerHTML = 'WebAssembly was ready <b>155× sooner</b>. That gap is why it is the default lane.'; $('go').textContent = 'Run it again'; };
+  $('go').addEventListener('click', () => {
+    if (calm) { set(W, D); done(); return; }
+    $('verdict').textContent = 'Starting both…';
+    const t0 = performance.now();
+    const f = now => { const ms = (now - t0) / 10; set(Math.min(ms, W), Math.min(ms, D)); if (ms < D) requestAnimationFrame(f); else done(); };
+    requestAnimationFrame(f);
+  });
+  /* rule switch */
+  const R = {
+    old: {note: 'Under the fixed rule, a function whose inputs kept growing ran out of fuel inside WebAssembly and failed. Slow but safe functions were sent to Docker for no gain.',
+      rows: [[10, 16, '10 / 16'], [525, 652, '525 ms'], [652, 652, '652 ms']], c: 'var(--dock)'},
+    new: {note: 'Under the budget rule, the growing function moved to Docker before it failed, and functions that only waited on I/O stayed in WebAssembly.',
+      rows: [[0, 16, '0 / 16'], [207, 652, '207 ms'], [316, 652, '316 ms']], c: 'var(--ok)'}
+  };
+  const L = ['Failed requests, growing inputs', 'Mean latency, slow but safe function', 'Mean latency, I/O-bound function'];
+  $('cmp').innerHTML = L.map((l, i) => `<div class="bar"><span>${l}</span><span class="tr"><i id="b${i}"></i></span><span class="v" id="v${i}"></span></div>`).join('');
+  const show = k => {
+    R[k].rows.forEach(([v, max, t], i) => { $('v' + i).textContent = t; const b = $('b' + i); b.style.width = Math.max(v / max * 100, v ? 0 : 1.5) + '%'; b.style.background = R[k].c; });
+    $('rnote').textContent = R[k].note;
+    document.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === k));
+  };
+  document.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', () => show(b.dataset.r)));
+  $('cmp').closest('.card').addEventListener('seen', () => show('old'), {once: true});
+  if (calm) show('old');
+  /* test suites */
+  const S = [['Robustness', 29], ['Closed-loop routing', 22], ['Decision engine', 8], ['Execution stats store', 7], ['API integration', 3], ['Re-probe integration', 2]];
+  $('suites').innerHTML = S.map(([n, c]) => `<div class="bar"><span>${n}</span><span class="tr"><i style="background:var(--ok)" data-w="${c / 29 * 100}%"></i></span><span class="v">${c}</span></div>`).join('');
+})();
+</script>
+</body>
+</html>
